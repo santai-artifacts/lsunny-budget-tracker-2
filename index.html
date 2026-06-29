@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Budget Tracker · Jun 29 – Jul 31, 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#0c1018;
+    --bg-2:#121826;
+    --surface:#161e2e;
+    --surface-2:#1c2638;
+    --border:#26324a;
+    --border-soft:#1f293c;
+    --text:#eef2f9;
+    --muted:#93a1ba;
+    --faint:#64748b;
+    --accent:#6366f1;
+    --accent-2:#818cf8;
+    --green:#34d399;
+    --amber:#fbbf24;
+    --red:#f87171;
+    --teal:#2dd4bf;
+    --shadow:0 10px 40px -12px rgba(0,0,0,.6);
+    --radius:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:'Inter',system-ui,sans-serif;
+    background:radial-gradient(1200px 600px at 80% -10%,rgba(99,102,241,.12),transparent 60%),
+               radial-gradient(900px 500px at -10% 10%,rgba(45,212,191,.08),transparent 55%),
+               var(--bg);
+    color:var(--text);
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+    line-height:1.5;
+  }
+  h1,h2,h3,.brand{font-family:'Space Grotesk','Inter',sans-serif;letter-spacing:-.02em}
+  .app{max-width:1240px;margin:0 auto;padding:28px 22px 80px}
+
+  /* Header */
+  header.top{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:26px}
+  .brand-wrap{display:flex;align-items:center;gap:14px}
+  .logo{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;
+    background:linear-gradient(140deg,var(--accent),var(--teal));box-shadow:0 8px 24px -6px rgba(99,102,241,.6);flex:none}
+  .logo svg{width:24px;height:24px}
+  .brand h1{font-size:1.32rem;font-weight:700}
+  .brand .sub{font-size:.8rem;color:var(--muted);font-weight:500}
+  .period-pill{display:inline-flex;align-items:center;gap:7px;background:var(--surface);border:1px solid var(--border);
+    padding:9px 15px;border-radius:999px;font-size:.82rem;color:var(--muted);font-weight:500}
+  .period-pill b{color:var(--text);font-weight:600}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(52,211,153,.18)}
+
+  /* KPI cards */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+  .card{background:linear-gradient(180deg,var(--surface),var(--bg-2));border:1px solid var(--border-soft);
+    border-radius:var(--radius);padding:18px 20px;position:relative;overflow:hidden}
+  .kpi .label{font-size:.74rem;text-transform:uppercase;letter-spacing:.07em;color:var(--faint);font-weight:600;margin-bottom:9px;display:flex;align-items:center;gap:7px}
+  .kpi .value{font-family:'Space Grotesk';font-size:1.85rem;font-weight:700;line-height:1}
+  .kpi .meta{font-size:.78rem;color:var(--muted);margin-top:8px}
+  .kpi .ic{width:16px;height:16px;opacity:.85}
+  .kpi.accent .value{color:var(--accent-2)}
+  .kpi.green .value{color:var(--green)}
+  .kpi.amber .value{color:var(--amber)}
+
+  .progressbar{height:6px;border-radius:99px;background:var(--surface-2);overflow:hidden;margin-top:12px}
+  .progressbar > span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .6s cubic-bezier(.2,.8,.2,1)}
+
+  /* Layout grid */
+  .grid{display:grid;grid-template-columns:1.55fr 1fr;gap:20px;margin-bottom:20px}
+  .panel{background:linear-gradient(180deg,var(--surface),var(--bg-2));border:1px solid var(--border-soft);border-radius:var(--radius);padding:22px}
+  .panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;gap:12px}
+  .panel-head h2{font-size:1.04rem;font-weight:600}
+  .panel-head .hint{font-size:.78rem;color:var(--faint)}
+
+  /* Category rows */
+  .cat-list{display:flex;flex-direction:column;gap:14px}
+  .cat-row{display:grid;grid-template-columns:1fr;gap:6px}
+  .cat-row .line{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.88rem}
+  .cat-name{display:flex;align-items:center;gap:9px;font-weight:500}
+  .swatch{width:10px;height:10px;border-radius:3px;flex:none}
+  .tag{font-size:.62rem;text-transform:uppercase;letter-spacing:.05em;padding:2px 6px;border-radius:5px;font-weight:600;background:var(--surface-2);color:var(--faint)}
+  .tag.fixed{background:rgba(45,212,191,.12);color:var(--teal)}
+  .cat-amt{color:var(--muted);font-variant-numeric:tabular-nums;font-size:.83rem}
+  .cat-amt b{color:var(--text)}
+  .bar{height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden;position:relative}
+  .bar > span{display:block;height:100%;border-radius:99px;transition:width .7s cubic-bezier(.2,.8,.2,1)}
+  .bar.over > span{background:linear-gradient(90deg,#ef4444,#f87171)!important}
+
+  /* Donut */
+  .donut-wrap{position:relative;height:240px}
+  .donut-center{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;text-align:center}
+  .donut-center .big{font-family:'Space Grotesk';font-size:1.5rem;font-weight:700}
+  .donut-center .small{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+
+  /* Form */
+  .form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  .field{display:flex;flex-direction:column;gap:6px}
+  .field.full{grid-column:1/-1}
+  label{font-size:.74rem;color:var(--muted);font-weight:600;letter-spacing:.02em}
+  input,select{background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:10px 12px;font-size:.9rem;font-family:inherit;width:100%;transition:border-color .15s,box-shadow .15s}
+  input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(99,102,241,.18)}
+  input::placeholder{color:var(--faint)}
+  .btn{background:linear-gradient(140deg,var(--accent),var(--accent-2));color:#fff;border:none;border-radius:10px;padding:11px 16px;font-size:.9rem;font-weight:600;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .12s,box-shadow .12s}
+  .btn:hover{transform:translateY(-1px);box-shadow:0 10px 22px -8px rgba(99,102,241,.7)}
+  .btn:active{transform:translateY(0)}
+  .btn.ghost{background:transparent;border:1px solid var(--border);color:var(--muted);box-shadow:none}
+  .btn.ghost:hover{color:var(--text);border-color:var(--accent);box-shadow:none}
+  .btn.sm{padding:7px 12px;font-size:.8rem}
+
+  /* Transactions */
+  .tx-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+  .tx-controls select,.tx-controls input{width:auto;padding:8px 11px;font-size:.83rem}
+  .tx-controls .spacer{flex:1}
+  .tx-list{display:flex;flex-direction:column;gap:2px;max-height:420px;overflow-y:auto;margin:-4px}
+  .tx-list::-webkit-scrollbar{width:8px}
+  .tx-list::-webkit-scrollbar-thumb{background:var(--border);border-radius:99px}
+  .tx{display:flex;align-items:center;gap:13px;padding:11px 12px;border-radius:11px;transition:background .15s}
+  .tx:hover{background:var(--surface-2)}
+  .tx .ic-circ{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;flex:none;font-size:1rem}
+  .tx .info{flex:1;min-width:0}
+  .tx .desc{font-weight:500;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tx .sub{font-size:.76rem;color:var(--faint);display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+  .tx .amt{font-variant-numeric:tabular-nums;font-weight:600;font-size:.95rem;flex:none}
+  .tx .del{opacity:0;border:none;background:none;color:var(--faint);cursor:pointer;font-size:1.05rem;padding:4px 6px;border-radius:7px;transition:opacity .15s,color .15s,background .15s;flex:none}
+  .tx:hover .del{opacity:1}
+  .tx .del:hover{color:var(--red);background:rgba(248,113,113,.12)}
+  .empty{text-align:center;padding:42px 20px;color:var(--faint)}
+  .empty svg{width:42px;height:42px;opacity:.4;margin-bottom:12px}
+
+  /* Savings goal */
+  .goal-ring-wrap{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+  .goal-ring{position:relative;width:128px;height:128px;flex:none}
+  .goal-ring .gc{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+  .goal-ring .gc .pct{font-family:'Space Grotesk';font-size:1.35rem;font-weight:700}
+  .goal-ring .gc .lbl{font-size:.62rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .goal-info{flex:1;min-width:180px}
+  .goal-stat{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border-soft);font-size:.85rem}
+  .goal-stat:last-child{border:none}
+  .goal-stat .k{color:var(--muted)}
+  .goal-stat .v{font-weight:600;font-variant-numeric:tabular-nums}
+  .scenarios{display:flex;flex-direction:column;gap:9px;margin-top:14px}
+  .scen{display:flex;align-items:center;gap:11px;padding:11px 13px;border-radius:11px;background:var(--surface-2);border:1px solid var(--border-soft);font-size:.84rem}
+  .scen .mark{font-size:1rem}
+  .scen .st{flex:1}
+  .scen .st b{display:block;font-weight:600}
+  .scen .st span{color:var(--muted);font-size:.78rem}
+  .scen .res{font-weight:700;font-family:'Space Grotesk';color:var(--teal)}
+  .scen.rec{border-color:rgba(52,211,153,.4);background:rgba(52,211,153,.07)}
+
+  .full-row{margin-bottom:20px}
+  footer{text-align:center;color:var(--faint);font-size:.78rem;margin-top:34px;line-height:1.7}
+  .banner{background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.25);color:#fde68a;padding:10px 15px;border-radius:11px;font-size:.82rem;display:flex;align-items:center;gap:10px;margin-bottom:20px}
+  .banner b{color:#fef3c7}
+
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(120%);background:var(--surface);border:1px solid var(--border);color:var(--text);padding:13px 20px;border-radius:12px;box-shadow:var(--shadow);font-size:.88rem;font-weight:500;z-index:50;transition:transform .35s cubic-bezier(.2,.9,.3,1);display:flex;align-items:center;gap:10px}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+
+  @media(max-width:920px){
+    .kpis{grid-template-columns:repeat(2,1fr)}
+    .grid{grid-template-columns:1fr}
+  }
+  @media(max-width:560px){
+    .app{padding:18px 14px 70px}
+    .kpis{grid-template-columns:1fr 1fr;gap:12px}
+    .kpi .value{font-size:1.5rem}
+    .form-grid{grid-template-columns:1fr}
+    .brand h1{font-size:1.12rem}
+  }
+  @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="top">
+    <div class="brand-wrap">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg>
+      </div>
+      <div class="brand">
+        <h1>Budget Tracker</h1>
+        <div class="sub">Personal spending · daily, weekly & monthly</div>
+      </div>
+    </div>
+    <div class="period-pill"><span class="dot"></span> Tracking period <b id="periodLabel">Jun 29 – Jul 31, 2026</b></div>
+  </header>
+
+  <div class="banner">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
+    <span>Pre-loaded with your budget plan from the knowledge base, plus a few <b>sample transactions</b> so the charts come alive. Add your own below — everything lives in memory for this session.</span>
+  </div>
+
+  <!-- KPIs -->
+  <section class="kpis" id="kpis"></section>
+
+  <!-- Row: category budget vs actual + donut -->
+  <div class="grid">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Budget vs. Actual by Category</h2>
+        <span class="hint" id="catHint"></span>
+      </div>
+      <div class="cat-list" id="catList"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>Where it goes</h2></div>
+      <div class="donut-wrap">
+        <canvas id="donut"></canvas>
+        <div class="donut-center">
+          <div class="big" id="donutTotal">$0</div>
+          <div class="small">spent</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row: add transaction + transactions list -->
+  <div class="grid">
+    <div class="panel">
+      <div class="panel-head"><h2>Transactions</h2><span class="hint" id="txCount"></span></div>
+      <div class="tx-controls">
+        <select id="filterCat"><option value="">All categories</option></select>
+        <input type="search" id="searchTx" placeholder="Search…" />
+        <div class="spacer"></div>
+        <button class="btn ghost sm" id="clearSample">Clear sample data</button>
+      </div>
+      <div class="tx-list" id="txList"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>Add a transaction</h2></div>
+      <form id="txForm" class="form-grid">
+        <div class="field full">
+          <label for="fDesc">Description</label>
+          <input id="fDesc" type="text" placeholder="Coffee @ Cafe Luna" required />
+        </div>
+        <div class="field">
+          <label for="fAmount">Amount ($)</label>
+          <input id="fAmount" type="number" step="0.01" min="0" placeholder="4.50" required />
+        </div>
+        <div class="field">
+          <label for="fDate">Date</label>
+          <input id="fDate" type="date" required />
+        </div>
+        <div class="field full">
+          <label for="fCat">Category</label>
+          <select id="fCat" required></select>
+        </div>
+        <div class="field full">
+          <button class="btn" type="submit">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            Add transaction
+          </button>
+        </div>
+      </form>
+      <div style="margin-top:16px;font-size:.78rem;color:var(--faint);line-height:1.6">
+        Tip: fixed costs (housing, transit, insurance, internet) are already budgeted. Log them when paid to track the full picture.
+      </div>
+    </div>
+  </div>
+
+  <!-- Savings goal -->
+  <div class="panel full-row">
+    <div class="panel-head">
+      <h2>5-Year Goal · $350K by Jun 2031</h2>
+      <span class="hint">From your savings & investment plan</span>
+    </div>
+    <div class="goal-ring-wrap">
+      <div class="goal-ring">
+        <canvas id="goalRing"></canvas>
+        <div class="gc">
+          <div class="pct" id="goalPct">0%</div>
+          <div class="lbl">of $350K</div>
+        </div>
+      </div>
+      <div class="goal-info">
+        <div class="goal-stat"><span class="k">Saved this period</span><span class="v" id="savedNow">$0.00</span></div>
+        <div class="goal-stat"><span class="k">Monthly savings budget</span><span class="v">$200.00</span></div>
+        <div class="goal-stat"><span class="k">Target portfolio</span><span class="v">$350,000</span></div>
+        <div class="goal-stat"><span class="k">Sustainable path est.</span><span class="v" style="color:var(--teal)">~$210K by 2031</span></div>
+      </div>
+    </div>
+    <div class="scenarios" id="scenarios">
+      <div class="scen"><span class="mark">❌</span><div class="st"><b>Aggressive</b><span>$5,200/mo · 92% of income</span></div><span class="res">$350K</span></div>
+      <div class="scen rec"><span class="mark">✅</span><div class="st"><b>Moderate (recommended)</b><span>$2,500/mo · comfortable</span></div><span class="res">$180K</span></div>
+      <div class="scen"><span class="mark">🚀</span><div class="st"><b>Ambitious + side income</b><span>$3,000/mo · extra hustle</span></div><span class="res">$220K</span></div>
+    </div>
+  </div>
+
+  <footer>
+    Built from the <b>Budget Tracker</b> knowledge base · Fixed costs $4,500.50/mo · Total monthly budget $5,640.50<br/>
+    Data is held in memory for this session only — refresh resets to the seeded plan.
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   Budget model — seeded from the knowledge base (budget-goals.md)
+   Period: Jun 29 – Jul 31, 2026 (33 days)
+   ============================================================ */
+const PERIOD = { start:'2026-06-29', end:'2026-07-31', days:33 };
+
+// Monthly budgets per the KB. We track the whole period against the
+// monthly budget (the period is ~1 month + 2 partial days).
+const CATEGORIES = [
+  { name:'Housing',              budget:4325.00, fixed:true,  color:'#6366f1', icon:'🏠' },
+  { name:'Groceries & Food',     budget:400.00,  fixed:false, color:'#34d399', icon:'🛒' },
+  { name:'Transportation',       budget:123.00,  fixed:true,  color:'#2dd4bf', icon:'🚇' },
+  { name:'Insurance',            budget:15.00,   fixed:true,  color:'#22d3ee', icon:'🛡️' },
+  { name:'Utilities',            budget:37.50,   fixed:true,  color:'#38bdf8', icon:'💡' },
+  { name:'Entertainment',        budget:100.00,  fixed:false, color:'#a78bfa', icon:'🎬' },
+  { name:'Dining Out',           budget:150.00,  fixed:false, color:'#f472b6', icon:'🍽️' },
+  { name:'Shopping',             budget:100.00,  fixed:false, color:'#fb923c', icon:'🛍️' },
+  { name:'Subscriptions',        budget:30.00,   fixed:false, color:'#facc15', icon:'📺' },
+  { name:'Health & Fitness',     budget:60.00,   fixed:false, color:'#4ade80', icon:'💪' },
+  { name:'Savings & Investments',budget:200.00,  fixed:false, color:'#10b981', icon:'💰' },
+  { name:'Debt Payments',        budget:0.00,    fixed:false, color:'#94a3b8', icon:'💳' },
+  { name:'Miscellaneous',        budget:100.00,  fixed:false, color:'#cbd5e1', icon:'📦' },
+];
+const catByName = Object.fromEntries(CATEGORIES.map(c=>[c.name,c]));
+const TOTAL_BUDGET = CATEGORIES.reduce((s,c)=>s+c.budget,0); // 5640.50
+const GOAL = 350000;
+
+let uid = 1;
+const mk = (date,category,amount,desc,sample=true)=>({id:uid++,date,category,amount,desc,sample});
+
+// Seed sample transactions (clearly marked) to make the dashboard meaningful.
+let transactions = [
+  mk('2026-06-29','Groceries & Food',62.40,'Weekly grocery run @ Trader Joe\'s'),
+  mk('2026-06-29','Dining Out',5.25,'Iced latte @ Cafe Luna'),
+  mk('2026-06-30','Transportation',123.00,'MTA Unlimited Monthly Pass'),
+  mk('2026-06-30','Subscriptions',15.99,'Streaming — Netflix'),
+  mk('2026-07-01','Housing',4325.00,'July rent + amenity + HVAC'),
+  mk('2026-07-01','Utilities',37.50,'Internet — monthly'),
+  mk('2026-07-01','Insurance',15.00,'Renters insurance premium'),
+  mk('2026-07-02','Dining Out',18.75,'Lunch w/ coworker'),
+  mk('2026-07-02','Health & Fitness',45.00,'Climbing gym day passes'),
+  mk('2026-07-03','Groceries & Food',54.10,'Groceries — produce + staples'),
+  mk('2026-07-04','Entertainment',32.00,'Movie night + popcorn'),
+  mk('2026-07-04','Shopping',58.20,'Summer t-shirts'),
+  mk('2026-07-05','Dining Out',41.60,'Brunch'),
+  mk('2026-07-05','Savings & Investments',200.00,'Auto-transfer to emergency fund'),
+  mk('2026-07-06','Subscriptions',9.99,'Spotify'),
+  mk('2026-07-07','Groceries & Food',47.85,'Mid-week groceries'),
+  mk('2026-07-08','Dining Out',6.00,'Coffee + pastry'),
+  mk('2026-07-09','Miscellaneous',24.00,'Birthday gift for friend'),
+];
+
+/* ===================== helpers ===================== */
+const $ = s=>document.querySelector(s);
+const fmt = n=>'$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmt0 = n=>'$'+Math.round(n).toLocaleString('en-US');
+const todayISO = ()=> '2026-06-29'; // anchored to current date in environment
+function spentByCat(){
+  const m=Object.fromEntries(CATEGORIES.map(c=>[c.name,0]));
+  transactions.forEach(t=> m[t.category]=(m[t.category]||0)+t.amount);
+  return m;
+}
+function totalSpent(){ return transactions.reduce((s,t)=>s+t.amount,0); }
+
+let toastTimer;
+function toast(msg){
+  const el=$('#toast'); el.textContent=msg; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove('show'),2200);
+}
+
+/* ===================== KPIs ===================== */
+function renderKpis(){
+  const spent=totalSpent();
+  const remaining=TOTAL_BUDGET-spent;
+  const pct=Math.min(100,(spent/TOTAL_BUDGET)*100);
+  const end=new Date(PERIOD.end+'T00:00:00');
+  const now=new Date(todayISO()+'T00:00:00');
+  const daysLeft=Math.max(0,Math.round((end-now)/86400000));
+  const sbc=spentByCat();
+  const saved=sbc['Savings & Investments']||0;
+
+  $('#kpis').innerHTML = `
+    <div class="card kpi accent">
+      <div class="label">${icon('wallet')} Total budget</div>
+      <div class="value">${fmt0(TOTAL_BUDGET)}</div>
+      <div class="meta">Fixed $4,500.50 · Flex $1,140</div>
+    </div>
+    <div class="card kpi">
+      <div class="label">${icon('trend')} Spent so far</div>
+      <div class="value">${fmt0(spent)}</div>
+      <div class="progressbar"><span style="width:${pct}%"></span></div>
+      <div class="meta">${pct.toFixed(0)}% of monthly budget used</div>
+    </div>
+    <div class="card kpi ${remaining<0?'amber':'green'}">
+      <div class="label">${icon('piggy')} Remaining</div>
+      <div class="value">${fmt0(remaining)}</div>
+      <div class="meta">${remaining<0?'Over budget':'Left to spend'}</div>
+    </div>
+    <div class="card kpi">
+      <div class="label">${icon('cal')} Days left</div>
+      <div class="value">${daysLeft}</div>
+      <div class="meta">Period ends Jul 31</div>
+    </div>`;
+}
+function icon(name){
+  const c='width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic"';
+  const p={
+    wallet:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M16 12h.01M3 9h18"/>',
+    trend:'<path d="M3 17l6-6 4 4 7-7"/><path d="M21 8v5h-5"/>',
+    piggy:'<path d="M19 11a4 4 0 0 0-4-4H9a5 5 0 0 0-5 5 4 4 0 0 0 2 3.5V19h3v-2h3v2h3v-2.2A4 4 0 0 0 19 13z"/><path d="M16 9V6"/>',
+    cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>'
+  }[name];
+  return `<svg ${c}>${p}</svg>`;
+}
+
+/* ===================== Category bars ===================== */
+function renderCats(){
+  const sbc=spentByCat();
+  let overCount=0;
+  const rows=CATEGORIES.map(c=>{
+    const spent=sbc[c.name]||0;
+    const pct = c.budget>0 ? (spent/c.budget)*100 : (spent>0?100:0);
+    const over = spent>c.budget+0.001 && c.budget>0;
+    if(over) overCount++;
+    const barW=Math.min(100,pct);
+    return `<div class="cat-row">
+      <div class="line">
+        <span class="cat-name"><span class="swatch" style="background:${c.color}"></span>${c.icon} ${c.name}
+          ${c.fixed?'<span class="tag fixed">fixed</span>':''}
+          ${over?'<span class="tag" style="background:rgba(248,113,113,.15);color:#f87171">over</span>':''}
+        </span>
+        <span class="cat-amt"><b>${fmt(spent)}</b> / ${fmt(c.budget)}</span>
+      </div>
+      <div class="bar ${over?'over':''}"><span style="width:${barW}%;background:${c.color}"></span></div>
+    </div>`;
+  }).join('');
+  $('#catList').innerHTML=rows;
+  $('#catHint').textContent = overCount>0 ? `${overCount} categor${overCount>1?'ies':'y'} over budget` : 'All within budget';
+  $('#catHint').style.color = overCount>0 ? 'var(--amber)' : 'var(--green)';
+}
+
+/* ===================== Donut ===================== */
+let donutChart, goalChart;
+function renderDonut(){
+  const sbc=spentByCat();
+  const entries=CATEGORIES.map(c=>({c,v:sbc[c.name]||0})).filter(e=>e.v>0).sort((a,b)=>b.v-a.v);
+  const total=totalSpent();
+  $('#donutTotal').textContent=fmt0(total);
+  const data={
+    labels:entries.map(e=>e.c.name),
+    datasets:[{data:entries.map(e=>e.v),backgroundColor:entries.map(e=>e.c.color),borderColor:'#161e2e',borderWidth:3,hoverOffset:6}]
+  };
+  if(donutChart){donutChart.data=data;donutChart.update();return;}
+  donutChart=new Chart($('#donut'),{
+    type:'doughnut',
+    data,
+    options:{
+      cutout:'68%',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},
+        tooltip:{callbacks:{label:ctx=>{
+          const v=ctx.parsed;const pc=(v/total*100).toFixed(1);
+          return ` ${ctx.label}: ${fmt(v)} (${pc}%)`;
+        }},backgroundColor:'#1c2638',borderColor:'#26324a',borderWidth:1,padding:11,titleColor:'#eef2f9',bodyColor:'#cbd5e1'}
+      }
+    }
+  });
+}
+
+/* ===================== Goal ring ===================== */
+function renderGoal(){
+  const saved=spentByCat()['Savings & Investments']||0;
+  const pct=(saved/GOAL)*100;
+  $('#savedNow').textContent=fmt(saved);
+  $('#goalPct').textContent = pct<1 ? pct.toFixed(2)+'%' : pct.toFixed(1)+'%';
+  const data={datasets:[{data:[saved,Math.max(0,GOAL-saved)],backgroundColor:['#34d399','#1c2638'],borderWidth:0}]};
+  if(goalChart){goalChart.data=data;goalChart.update();return;}
+  goalChart=new Chart($('#goalRing'),{
+    type:'doughnut',data,
+    options:{cutout:'76%',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{enabled:false}}}
+  });
+}
+
+/* ===================== Transactions ===================== */
+function renderTx(){
+  const filter=$('#filterCat').value;
+  const q=$('#searchTx').value.trim().toLowerCase();
+  let list=[...transactions].sort((a,b)=> b.date.localeCompare(a.date) || b.id-a.id);
+  if(filter) list=list.filter(t=>t.category===filter);
+  if(q) list=list.filter(t=>t.desc.toLowerCase().includes(q)||t.category.toLowerCase().includes(q));
+
+  $('#txCount').textContent = `${transactions.length} entries · ${fmt(totalSpent())} total`;
+
+  if(!list.length){
+    $('#txList').innerHTML=`<div class="empty">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+      <div>No transactions${q||filter?' match your filter':' yet'}.</div>
+    </div>`;
+    return;
+  }
+  $('#txList').innerHTML=list.map(t=>{
+    const c=catByName[t.category]||{color:'#94a3b8',icon:'📦'};
+    const d=new Date(t.date+'T00:00:00');
+    const ds=d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+    return `<div class="tx">
+      <div class="ic-circ" style="background:${hexA(c.color,.16)};">${c.icon}</div>
+      <div class="info">
+        <div class="desc">${esc(t.desc)}</div>
+        <div class="sub"><span>${ds}</span>·<span>${t.category}</span>${t.sample?'<span style="color:var(--faint)">· sample</span>':''}</div>
+      </div>
+      <div class="amt">${fmt(t.amount)}</div>
+      <button class="del" data-id="${t.id}" title="Delete" aria-label="Delete transaction">✕</button>
+    </div>`;
+  }).join('');
+  $('#txList').querySelectorAll('.del').forEach(b=>{
+    b.onclick=()=>{const id=+b.dataset.id;transactions=transactions.filter(t=>t.id!==id);renderAll();toast('Transaction deleted');};
+  });
+}
+function esc(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function hexA(hex,a){const n=parseInt(hex.slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`;}
+
+/* ===================== wiring ===================== */
+function renderAll(){renderKpis();renderCats();renderDonut();renderGoal();renderTx();}
+
+function populateSelects(){
+  const opts=CATEGORIES.map(c=>`<option value="${c.name}">${c.icon} ${c.name}</option>`).join('');
+  $('#fCat').innerHTML=opts;
+  $('#filterCat').insertAdjacentHTML('beforeend',opts);
+}
+
+$('#txForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const desc=$('#fDesc').value.trim();
+  const amount=parseFloat($('#fAmount').value);
+  const date=$('#fDate').value;
+  const category=$('#fCat').value;
+  if(!desc||!(amount>0)||!date||!category){toast('Please complete all fields');return;}
+  transactions.push(mk(date,category,Math.round(amount*100)/100,desc,false));
+  e.target.reset();
+  $('#fDate').value=todayISO();
+  renderAll();
+  toast('✓ Added '+fmt(amount)+' · '+category);
+});
+
+$('#filterCat').addEventListener('change',renderTx);
+$('#searchTx').addEventListener('input',renderTx);
+$('#clearSample').addEventListener('click',()=>{
+  const before=transactions.length;
+  transactions=transactions.filter(t=>!t.sample);
+  renderAll();
+  toast(before===transactions.length?'No sample data to clear':'Sample data cleared');
+});
+
+/* init */
+populateSelects();
+$('#fDate').value=todayISO();
+$('#fDate').max=PERIOD.end;
+$('#fDate').min=PERIOD.start;
+renderAll();
+</script>
+</body>
+</html>
